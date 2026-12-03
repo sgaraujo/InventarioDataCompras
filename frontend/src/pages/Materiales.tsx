@@ -58,6 +58,7 @@ export function Materiales() {
   const [searchParams, setSearchParams] = useSearchParams();
   const q = (searchParams.get("q") ?? "").toLowerCase();
   const empresaFiltro = searchParams.get("empresa_id") ?? "";
+  const centroCostoFiltro = searchParams.get("centro_costo_id") ?? "";
   const categoriaFiltro = searchParams.get("categoria_id") ?? "";
   const stockFiltro = searchParams.get("stock") ?? ""; // "" | "con" | "sin"
 
@@ -161,6 +162,7 @@ export function Materiales() {
 
   const materialesFiltrados = materiales.filter((m) => {
     if (empresaFiltro && String(m.empresa_id) !== empresaFiltro) return false;
+    if (centroCostoFiltro && String(m.centro_costo_id) !== centroCostoFiltro) return false;
     if (categoriaFiltro && !m.categorias.some((c) => String(c.id) === categoriaFiltro)) return false;
     if (q && !m.descripcion.toLowerCase().includes(q) && !m.codigo.toLowerCase().includes(q)) return false;
     if (stockFiltro === "con" && Number(m.stock_actual) <= 0) return false;
@@ -274,6 +276,16 @@ export function Materiales() {
     const next = new URLSearchParams(searchParams);
     if (valor) next.set("empresa_id", valor);
     else next.delete("empresa_id");
+    // El centro de costo filtrado pertenece a una empresa -- si cambian de
+    // empresa, el que estaba elegido puede ya no aplicar, se limpia.
+    next.delete("centro_costo_id");
+    setSearchParams(next, { replace: true });
+  }
+
+  function cambiarCentroCostoFiltro(valor: string) {
+    const next = new URLSearchParams(searchParams);
+    if (valor) next.set("centro_costo_id", valor);
+    else next.delete("centro_costo_id");
     setSearchParams(next, { replace: true });
   }
 
@@ -718,6 +730,19 @@ export function Materiales() {
                 {emp.nombre}
               </option>
             ))}
+          </select>
+        </div>
+        <div>
+          <label>Centro de costo</label>
+          <select value={centroCostoFiltro} onChange={(e) => cambiarCentroCostoFiltro(e.target.value)}>
+            <option value="">Todos los centros de costo</option>
+            {centrosCosto
+              .filter((cc) => !empresaFiltro || String(cc.empresa_id) === empresaFiltro)
+              .map((cc) => (
+                <option key={cc.id} value={cc.id}>
+                  {cc.nombre}
+                </option>
+              ))}
           </select>
         </div>
         <div>
