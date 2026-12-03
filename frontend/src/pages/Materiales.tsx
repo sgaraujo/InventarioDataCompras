@@ -555,14 +555,7 @@ export function Materiales() {
     }
   }
 
-  const [confirmandoDesactivar, setConfirmandoDesactivar] = useState<Material | null>(null);
   const [confirmandoEliminar, setConfirmandoEliminar] = useState<Material | null>(null);
-
-  async function desactivarMaterial(m: Material) {
-    setConfirmandoDesactivar(null);
-    await supabase.from("materiales").update({ activo: !m.activo }).eq("id", m.id);
-    await cargarMateriales();
-  }
 
   // Borra el material sin importar stock ni historial -- movimientos.
   // material_id queda en NULL solo (ON DELETE SET NULL, ver supabase/
@@ -1122,9 +1115,6 @@ export function Materiales() {
                           <button type="button" className="btn-editar" onClick={() => editar(m)}>
                             <Pencil size={14} /> Editar
                           </button>
-                          <button type="button" className="btn-rechazar" onClick={() => setConfirmandoDesactivar(m)}>
-                            {m.activo ? "Desactivar" : "Activar"}
-                          </button>
                           <button
                             type="button"
                             className="btn-rechazar"
@@ -1153,19 +1143,14 @@ export function Materiales() {
         />
       </div>
 
-      {confirmandoDesactivar && (
-        <ConfirmDialog
-          titulo={`¿${confirmandoDesactivar.activo ? "Desactivar" : "Activar"} "${confirmandoDesactivar.descripcion}"?`}
-          descripcion="Los materiales inactivos no se pueden usar en nuevos movimientos."
-          onConfirmar={() => desactivarMaterial(confirmandoDesactivar)}
-          onCancelar={() => setConfirmandoDesactivar(null)}
-        />
-      )}
-
       {confirmandoEliminar && (
         <ConfirmDialog
-          titulo={`¿Eliminar "${confirmandoEliminar.descripcion}"?`}
-          descripcion="Esta acción no se puede deshacer. Su historial de movimientos (entradas, salidas, fotos, soportes) no se borra -- sigue disponible en Historial."
+          titulo={`¿Eliminar "${confirmandoEliminar.descripcion}" del catálogo?`}
+          descripcion={`Se borra del catálogo y ya no se podrá usar en nuevos movimientos. Su historial de entradas y salidas ya registradas (con fotos y soportes) NO se borra -- sigue disponible tal cual en Historial.${
+            confirmandoEliminar.maneja_referencias
+              ? " Sus referencias/seriales sí se eliminan junto con él."
+              : ""
+          } Esta acción no se puede deshacer.`}
           onConfirmar={() => eliminarMaterial(confirmandoEliminar)}
           onCancelar={() => setConfirmandoEliminar(null)}
         />
