@@ -10,7 +10,11 @@
 // (material_codigo_snapshot/material_descripcion_snapshot) para que el
 // historial nunca deje de decir que material era.
 export function mapMovimientoJoin(m: any) {
-  const material = m.materiales as { codigo: string; descripcion: string } | null;
+  const material = m.materiales as {
+    codigo: string;
+    descripcion: string;
+    material_categorias?: { categorias: { nombre: string } | null }[];
+  } | null;
   const referencia = m.material_referencias as { codigo: string } | null;
   return {
     ...m,
@@ -18,5 +22,10 @@ export function mapMovimientoJoin(m: any) {
     material_descripcion: material?.descripcion ?? m.material_descripcion_snapshot ?? "Material eliminado",
     referencia_codigo: referencia?.codigo ?? m.referencia_codigo_snapshot ?? null,
     solicitante_nombre: (m.solicitantes as { nombre: string } | null)?.nombre ?? null,
+    // Si el material ya se elimino, no hay categorias que mostrar (no se
+    // guarda snapshot de estas, solo del codigo/descripcion).
+    categorias: (material?.material_categorias ?? [])
+      .map((mc) => mc.categorias?.nombre)
+      .filter((n): n is string => Boolean(n)),
   };
 }

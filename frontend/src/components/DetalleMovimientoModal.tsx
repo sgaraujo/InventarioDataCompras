@@ -55,6 +55,7 @@ export function DetalleMovimientoModal<T extends ItemAgrupable>({
             <tr>
               <th>Código</th>
               <th>Descripción</th>
+              <th>Categoría</th>
               <th>Referencia</th>
               <th>Cantidad</th>
               <th>Observaciones</th>
@@ -65,6 +66,7 @@ export function DetalleMovimientoModal<T extends ItemAgrupable>({
               <tr key={it.id}>
                 <td>{it.material_codigo}</td>
                 <td>{it.material_descripcion}</td>
+                <td>{it.categorias.length > 0 ? it.categorias.join(", ") : "—"}</td>
                 <td>{it.referencia_codigo || "—"}</td>
                 <td>{money(it.cantidad)}</td>
                 <td>{it.observaciones || "—"}</td>

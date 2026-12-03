@@ -24,6 +24,7 @@ export function PanelMovimientosRecientes({ movimientos, cargando, error }: Prop
             <tr>
               <th>Fecha</th>
               <th>Material</th>
+              <th>Categoría</th>
               <th>Tipo</th>
               <th>Cantidad</th>
               <th>Solicitante</th>
@@ -33,19 +34,19 @@ export function PanelMovimientosRecientes({ movimientos, cargando, error }: Prop
           <tbody>
             {cargando ? (
               <tr>
-                <td colSpan={6} className="empty-state">
+                <td colSpan={7} className="empty-state">
                   Cargando...
                 </td>
               </tr>
             ) : error ? (
               <tr>
-                <td colSpan={6} className="empty-state">
+                <td colSpan={7} className="empty-state">
                   No se pudieron cargar los movimientos ({error}).
                 </td>
               </tr>
             ) : filas.length === 0 ? (
               <tr>
-                <td colSpan={6} className="empty-state">
+                <td colSpan={7} className="empty-state">
                   Aún no hay movimientos registrados.
                 </td>
               </tr>
@@ -71,6 +72,7 @@ export function PanelMovimientosRecientes({ movimientos, cargando, error }: Prop
                       f.materialDescripcion
                     )}
                   </td>
+                  <td>{f.categoriasTexto || "—"}</td>
                   <td>
                     <span className={`badge ${f.tipo}`}>{f.tipo === "entrada" ? "Entrada" : "Salida"}</span>
                   </td>

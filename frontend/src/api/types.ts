@@ -71,8 +71,9 @@ export interface Material {
   empresa_nombre: string;
   centro_costo_id: number | null;
   centro_costo_nombre: string | null;
-  categoria_id: number | null;
-  categoria_nombre: string | null;
+  // Un material puede tener varias categorias a la vez (ver
+  // 0030_categorias_multiples.sql) -- antes era una sola FK.
+  categorias: { id: number; nombre: string }[];
   descripcion: string;
   ubicacion: string | null;
   // Si es true, este material agrupa varias unidades/referencias
@@ -139,6 +140,9 @@ export interface Movimiento {
   // material_codigo/material_descripcion (ver mapMovimientoJoin).
   referencia_id: number | null;
   referencia_codigo: string | null;
+  // Categorias del material en el momento de consultar (no es snapshot --
+  // si el material ya se elimino, queda vacio, ver mapMovimientoJoin).
+  categorias: string[];
   tipo: TipoMovimiento;
   cantidad: number;
   solicitante_id: number | null;
@@ -187,6 +191,7 @@ export interface MovimientoReciente {
   material_codigo: string;
   material_descripcion: string;
   referencia_codigo: string | null;
+  categorias: string[];
   solicitante_nombre: string | null;
   observaciones: string | null;
   foto: string | null;

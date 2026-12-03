@@ -25,7 +25,7 @@ const FORM_VACIO = {
   id: null as number | null,
   empresa_id: "",
   centro_costo_id: "",
-  categoria_id: "",
+  categoria_ids: [] as number[],
   descripcion: "",
   ubicacion: "",
   precio_unitario: "",
@@ -109,7 +109,7 @@ export function Materiales() {
     setCargando(true);
     const { data, error } = await supabase
       .from("materiales")
-      .select("*, empresas(nombre), centros_costo(nombre), categorias(nombre)")
+      .select("*, empresas(nombre), centros_costo(nombre), material_categorias(categorias(id, nombre))")
       .order("id", { ascending: false });
     if (!error && data) {
       setMateriales(
@@ -117,7 +117,9 @@ export function Materiales() {
           ...m,
           empresa_nombre: (m.empresas as { nombre: string } | null)?.nombre ?? "—",
           centro_costo_nombre: (m.centros_costo as { nombre: string } | null)?.nombre ?? null,
-          categoria_nombre: (m.categorias as { nombre: string } | null)?.nombre ?? null,
+          categorias: ((m.material_categorias ?? []) as { categorias: { id: number; nombre: string } | null }[])
+            .map((mc) => mc.categorias)
+            .filter((c): c is { id: number; nombre: string } => c !== null),
         })) as Material[]
       );
     }
@@ -159,7 +161,7 @@ export function Materiales() {
 
   const materialesFiltrados = materiales.filter((m) => {
     if (empresaFiltro && String(m.empresa_id) !== empresaFiltro) return false;
-    if (categoriaFiltro && String(m.categoria_id) !== categoriaFiltro) return false;
+    if (categoriaFiltro && !m.categorias.some((c) => String(c.id) === categoriaFiltro)) return false;
     if (q && !m.descripcion.toLowerCase().includes(q) && !m.codigo.toLowerCase().includes(q)) return false;
     if (stockFiltro === "con" && Number(m.stock_actual) <= 0) return false;
     if (stockFiltro === "sin" && Number(m.stock_actual) > 0) return false;
@@ -205,7 +207,7 @@ export function Materiales() {
           m.descripcion,
           m.empresa_nombre,
           m.centro_costo_nombre ?? "",
-          m.categoria_nombre ?? "",
+          m.categorias.map((c) => c.nombre).join(", "),
           m.activo ? "Activo" : "Inactivo",
         ];
         if (!m.maneja_referencias) {
@@ -284,6 +286,15 @@ export function Materiales() {
     setSearchParams(next, { replace: true });
   }
 
+  function toggleCategoriaForm(id: number) {
+    setForm((f) => ({
+      ...f,
+      categoria_ids: f.categoria_ids.includes(id)
+        ? f.categoria_ids.filter((c) => c !== id)
+        : [...f.categoria_ids, id],
+    }));
+  }
+
   function abrirNuevo() {
     setForm(FORM_VACIO);
     formInicialRef.current = FORM_VACIO;
@@ -304,7 +315,7 @@ export function Materiales() {
       id: m.id,
       empresa_id: String(m.empresa_id),
       centro_costo_id: m.centro_costo_id ? String(m.centro_costo_id) : "",
-      categoria_id: m.categoria_id ? String(m.categoria_id) : "",
+      categoria_ids: m.categorias.map((c) => c.id),
       descripcion: m.descripcion,
       ubicacion: m.ubicacion ?? "",
       precio_unitario: m.precio_unitario != null ? String(m.precio_unitario) : "",
@@ -438,6 +449,10 @@ export function Materiales() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (form.categoria_ids.length === 0) {
+      setMensaje({ texto: "Selecciona al menos una categoría.", tipo: "error" });
+      return;
+    }
     setGuardando(true);
     setMensaje(null);
     try {
@@ -447,7 +462,6 @@ export function Materiales() {
       const cuerpo = {
         empresa_id: Number(form.empresa_id),
         centro_costo_id: form.centro_costo_id ? Number(form.centro_costo_id) : null,
-        categoria_id: Number(form.categoria_id),
         descripcion: form.descripcion,
         ubicacion: form.ubicacion.trim() || null,
         // Si maneja referencias, el precio del material no aplica -- se
@@ -469,6 +483,14 @@ export function Materiales() {
         if (error) throw error;
         materialId = data.id;
       }
+
+      // Reemplaza el set completo de categorias de este material -- mas
+      // simple que calcular cuales se agregaron/quitaron, y son pocas filas.
+      await supabase.from("material_categorias").delete().eq("material_id", materialId);
+      const { error: errorCategorias } = await supabase
+        .from("material_categorias")
+        .insert(form.categoria_ids.map((categoria_id) => ({ material_id: materialId, categoria_id })));
+      if (errorCategorias) throw errorCategorias;
 
       // Solo las referencias nuevas (sin id todavia) hay que guardarlas --
       // las que ya venian de la base (editar) no se tocan aca.
@@ -803,20 +825,20 @@ export function Materiales() {
                 </div>
               )}
             </div>
-            <div>
-              <label>Categoría</label>
-              <select
-                required
-                value={form.categoria_id}
-                onChange={(e) => setForm({ ...form, categoria_id: e.target.value })}
-              >
-                <option value="">Selecciona una categoría</option>
+            <div className="full">
+              <label>Categorías (selecciona una o varias)</label>
+              <div className="categoria-pills" style={{ marginBottom: 0 }}>
                 {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`categoria-pill${form.categoria_ids.includes(c.id) ? " active" : ""}`}
+                    onClick={() => toggleCategoriaForm(c.id)}
+                  >
                     {c.nombre}
-                  </option>
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
             <div className="full">
               <label>Descripción</label>
@@ -1071,7 +1093,7 @@ export function Materiales() {
                     </td>
                     <td>{m.empresa_nombre}</td>
                     <td>{m.centro_costo_nombre || "—"}</td>
-                    <td>{m.categoria_nombre || "—"}</td>
+                    <td>{m.categorias.length > 0 ? m.categorias.map((c) => c.nombre).join(", ") : "—"}</td>
                     <td>{m.ubicacion || "—"}</td>
                     <td>{money(m.stock_actual)}</td>
                     {m.maneja_referencias ? (

@@ -21,7 +21,8 @@ export function useMovimientosRecientes(limite: number) {
         "id, creado_en, tipo, cantidad, observaciones, foto, adjunto, ubicacion, ubicacion_origen, " +
           "remision_numero, area_proyecto, centro_costo_texto, motivo_salida, tipo_movimiento, " +
           "material_codigo_snapshot, material_descripcion_snapshot, referencia_codigo_snapshot, " +
-          "materiales(codigo, descripcion), material_referencias(codigo), solicitantes(nombre)"
+          "materiales(codigo, descripcion, material_categorias(categorias(nombre))), " +
+          "material_referencias(codigo), solicitantes(nombre)"
       )
       .order("creado_en", { ascending: false })
       .limit(limite);

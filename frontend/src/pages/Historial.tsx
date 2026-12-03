@@ -29,7 +29,10 @@ export function Historial() {
     setCargando(true);
     let query = supabase
       .from("movimientos")
-      .select("*, materiales(codigo, descripcion), material_referencias(codigo), solicitantes(nombre)")
+      .select(
+        "*, materiales(codigo, descripcion, material_categorias(categorias(nombre))), " +
+          "material_referencias(codigo), solicitantes(nombre)"
+      )
       .order("creado_en", { ascending: false })
       .limit(500);
     if (filtroTipo) query = query.eq("tipo", filtroTipo);
@@ -121,6 +124,7 @@ export function Historial() {
                 <th>Fecha</th>
                 <th>Código</th>
                 <th>Material</th>
+                <th>Categoría</th>
                 <th>Referencia</th>
                 <th>Tipo</th>
                 <th>Cantidad</th>
@@ -132,19 +136,19 @@ export function Historial() {
             <tbody>
               {cargando ? (
                 <tr>
-                  <td colSpan={9} className="empty-state">
+                  <td colSpan={10} className="empty-state">
                     Cargando...
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan={9} className="empty-state">
+                  <td colSpan={10} className="empty-state">
                     No se pudieron cargar los movimientos ({error}).
                   </td>
                 </tr>
               ) : pageItems.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="empty-state">
+                  <td colSpan={10} className="empty-state">
                     No hay movimientos con ese filtro.
                   </td>
                 </tr>
@@ -171,6 +175,7 @@ export function Historial() {
                         f.materialDescripcion
                       )}
                     </td>
+                    <td>{f.categoriasTexto || "—"}</td>
                     <td>{f.referenciaCodigo || "—"}</td>
                     <td>
                       <span className={`badge ${f.tipo}`}>{f.tipo === "entrada" ? "Entrada" : "Salida"}</span>

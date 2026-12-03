@@ -13,6 +13,7 @@ export interface ItemAgrupable {
   referencia_codigo: string | null;
   solicitante_nombre: string | null;
   observaciones: string | null;
+  categorias: string[];
   foto: string | null;
   adjunto: string | null;
   ubicacion: string | null;
@@ -44,6 +45,11 @@ export interface FilaMovimiento<T extends ItemAgrupable> {
   materialDescripcion: string | null;
   materialesDistintos: number;
   referenciaCodigo: string | null;
+  // Union de todas las categorias de los materiales de esta fila (texto ya
+  // armado, separado por coma) -- null si no son todas iguales (fila
+  // agrupada con materiales de categorias distintas), igual criterio que
+  // referenciaCodigo.
+  categoriasTexto: string | null;
   cantidad: number | null;
   solicitanteNombre: string | null;
   foto: string | null;
@@ -75,6 +81,7 @@ function filaDesdeItems<T extends ItemAgrupable>(items: T[], lote: number | null
     materialDescripcion: valorUniforme(items.map((i) => i.material_descripcion)),
     materialesDistintos: new Set(items.map((i) => i.material_codigo)).size,
     referenciaCodigo: valorUniforme(items.map((i) => i.referencia_codigo)),
+    categoriasTexto: valorUniforme(items.map((i) => i.categorias.join(", "))),
     cantidad: valorUniforme(items.map((i) => i.cantidad)),
     solicitanteNombre: base.solicitante_nombre,
     foto: base.foto,

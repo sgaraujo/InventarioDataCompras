@@ -972,6 +972,41 @@ form.form-grid button.btn-secundario:hover {
   border-color: var(--text-muted);
 }
 
+/* Mismo problema de especificidad que .btn-secundario arriba, para las
+   pastillas de categoria reusadas dentro del formulario de Materiales
+   (Materiales.tsx) -- sin esto todas salian con el fondo teal solido del
+   boton generico, seleccionadas o no, sin forma de distinguirlas. */
+form.form-grid button.categoria-pill {
+  grid-column: auto;
+  padding: 8px 16px;
+  background: #fff;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+form.form-grid button.categoria-pill:hover {
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+form.form-grid button.categoria-pill.active {
+  background: var(--teal);
+  color: #fff;
+  border-color: var(--teal);
+}
+
+/* En el modal (angosto) se ven mejor pasando a una segunda linea que con el
+   scroll horizontal de la barra de filtros (ahi si tiene sentido, es ancha y
+   puede tener muchas categorias). */
+form.form-grid .categoria-pills {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
 .btn-editar {
   display: inline-flex;
   align-items: center;

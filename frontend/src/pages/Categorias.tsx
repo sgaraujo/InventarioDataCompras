@@ -47,9 +47,9 @@ export function Categorias() {
     await cargarCategorias();
   }
 
-  // El FK materiales.categoria_id (sin ON DELETE) bloquea el borrado si hay
-  // materiales usando esta categoria -- se muestra ese caso con un mensaje
-  // claro en vez del error crudo de postgres.
+  // El FK material_categorias.categoria_id (sin ON DELETE) bloquea el
+  // borrado si hay materiales usando esta categoria -- se muestra ese caso
+  // con un mensaje claro en vez del error crudo de postgres.
   async function eliminarCategoria(c: Categoria) {
     setConfirmandoEliminar(null);
     const { error } = await supabase.from("categorias").delete().eq("id", c.id);
