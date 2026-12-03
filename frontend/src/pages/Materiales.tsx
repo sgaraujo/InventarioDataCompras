@@ -740,7 +740,13 @@ export function Materiales() {
               .filter((cc) => !empresaFiltro || String(cc.empresa_id) === empresaFiltro)
               .map((cc) => (
                 <option key={cc.id} value={cc.id}>
+                  {/* Varias empresas repiten el mismo nombre de centro de costo
+                      (ej. "Administracion" en cada una) -- sin filtrar por
+                      empresa, se aclara a cual pertenece cada uno. */}
                   {cc.nombre}
+                  {!empresaFiltro
+                    ? ` — ${empresas.find((e) => e.id === cc.empresa_id)?.nombre ?? ""}`
+                    : ""}
                 </option>
               ))}
           </select>
