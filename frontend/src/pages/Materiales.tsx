@@ -58,7 +58,11 @@ export function Materiales() {
   const [searchParams, setSearchParams] = useSearchParams();
   const q = (searchParams.get("q") ?? "").toLowerCase();
   const empresaFiltro = searchParams.get("empresa_id") ?? "";
-  const centroCostoFiltro = searchParams.get("centro_costo_id") ?? "";
+  // Se filtra por nombre (no por id) -- un mismo nombre de centro de costo
+  // puede repetirse en varias empresas (cada una tiene su propia fila en la
+  // base), y el filtro debe juntarlas todas bajo ese nombre cuando no hay
+  // una empresa puntual elegida.
+  const centroCostoFiltro = searchParams.get("centro_costo") ?? "";
   const categoriaFiltro = searchParams.get("categoria_id") ?? "";
   const stockFiltro = searchParams.get("stock") ?? ""; // "" | "con" | "sin"
 
@@ -162,7 +166,7 @@ export function Materiales() {
 
   const materialesFiltrados = materiales.filter((m) => {
     if (empresaFiltro && String(m.empresa_id) !== empresaFiltro) return false;
-    if (centroCostoFiltro && String(m.centro_costo_id) !== centroCostoFiltro) return false;
+    if (centroCostoFiltro && m.centro_costo_nombre !== centroCostoFiltro) return false;
     if (categoriaFiltro && !m.categorias.some((c) => String(c.id) === categoriaFiltro)) return false;
     if (q && !m.descripcion.toLowerCase().includes(q) && !m.codigo.toLowerCase().includes(q)) return false;
     if (stockFiltro === "con" && Number(m.stock_actual) <= 0) return false;
@@ -278,14 +282,14 @@ export function Materiales() {
     else next.delete("empresa_id");
     // El centro de costo filtrado pertenece a una empresa -- si cambian de
     // empresa, el que estaba elegido puede ya no aplicar, se limpia.
-    next.delete("centro_costo_id");
+    next.delete("centro_costo");
     setSearchParams(next, { replace: true });
   }
 
   function cambiarCentroCostoFiltro(valor: string) {
     const next = new URLSearchParams(searchParams);
-    if (valor) next.set("centro_costo_id", valor);
-    else next.delete("centro_costo_id");
+    if (valor) next.set("centro_costo", valor);
+    else next.delete("centro_costo");
     setSearchParams(next, { replace: true });
   }
 
@@ -736,17 +740,21 @@ export function Materiales() {
           <label>Centro de costo</label>
           <select value={centroCostoFiltro} onChange={(e) => cambiarCentroCostoFiltro(e.target.value)}>
             <option value="">Todos los centros de costo</option>
-            {centrosCosto
-              .filter((cc) => !empresaFiltro || String(cc.empresa_id) === empresaFiltro)
-              .map((cc) => (
-                <option key={cc.id} value={cc.id}>
-                  {/* Varias empresas repiten el mismo nombre de centro de costo
-                      (ej. "Administracion" en cada una) -- sin filtrar por
-                      empresa, se aclara a cual pertenece cada uno. */}
-                  {cc.nombre}
-                  {!empresaFiltro
-                    ? ` — ${empresas.find((e) => e.id === cc.empresa_id)?.nombre ?? ""}`
-                    : ""}
+            {/* Se filtra por nombre, no por fila -- varias empresas pueden
+                tener cada una su propio centro de costo con el mismo nombre
+                (ej. "Operación"); se listan una sola vez, y sin una empresa
+                puntual elegida el filtro los junta a todos bajo ese nombre. */}
+            {Array.from(
+              new Set(
+                centrosCosto
+                  .filter((cc) => !empresaFiltro || String(cc.empresa_id) === empresaFiltro)
+                  .map((cc) => cc.nombre)
+              )
+            )
+              .sort((a, b) => a.localeCompare(b))
+              .map((nombre) => (
+                <option key={nombre} value={nombre}>
+                  {nombre}
                 </option>
               ))}
           </select>
