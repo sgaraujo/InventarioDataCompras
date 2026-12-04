@@ -21,6 +21,18 @@ import { Pencil, ImageOff, Layers, Camera, FileText, Paperclip, Download } from 
 
 const TAMANO_PAGINA = 25;
 
+// Para comparar centros de costo ignorando tildes/mayusculas -- distintas
+// empresas terminaron con el mismo centro de costo escrito distinto
+// ("OPERACION" vs "OPERACIÓN") porque se guardaba tal cual se tipeaba, sin
+// comparar contra lo que ya existia en otras empresas.
+function normalizarCentroCosto(s: string): string {
+  return s
+    .trim()
+    .toUpperCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+}
+
 const FORM_VACIO = {
   id: null as number | null,
   empresa_id: "",
@@ -442,11 +454,62 @@ export function Materiales() {
 
   const centrosDeLaEmpresa = centrosCosto.filter((c) => String(c.empresa_id) === form.empresa_id);
 
+  // Nombres de centro de costo que ya existen en CUALQUIER empresa (sin
+  // repetir), para sugerir mientras se escribe uno nuevo -- evita que se
+  // vuelva a escribir el mismo con una tilde de mas o de menos.
+  const nombresCentroCostoUnicos = Array.from(new Set(centrosCosto.map((c) => c.nombre))).sort((a, b) =>
+    a.localeCompare(b)
+  );
+
+  // Autocompletado en la misma caja (como la barra de direcciones de un
+  // navegador): si lo tecleado coincide con el inicio de un centro de costo
+  // ya existente, se completa solo y el resto queda seleccionado -- si se
+  // sigue escribiendo se reemplaza, si no se deja tal cual queda. No se
+  // activa justo despues de borrar, para no trabar al querer acortar texto.
+  function manejarCambioNuevoCentroCosto(e: React.ChangeEvent<HTMLInputElement>) {
+    const inputEl = e.target;
+    const tecleado = inputEl.value;
+    setNuevoCentroCosto(tecleado);
+
+    const tipoEvento = (e.nativeEvent as InputEvent).inputType ?? "";
+    if (tipoEvento.startsWith("delete") || !tecleado.trim()) return;
+
+    const normTecleado = normalizarCentroCosto(tecleado);
+    const candidato = nombresCentroCostoUnicos.find(
+      (n) => n.length > tecleado.length && normalizarCentroCosto(n).startsWith(normTecleado)
+    );
+    if (candidato) {
+      inputEl.value = candidato;
+      inputEl.setSelectionRange(tecleado.length, candidato.length);
+      setNuevoCentroCosto(candidato);
+    }
+  }
+
   // Los centros de costo no vienen pre-cargados -- se van creando uno a uno
   // a medida que hacen falta, directo desde el formulario de material.
   async function agregarCentroCosto() {
-    const nombre = nuevoCentroCosto.trim();
-    if (!nombre || !form.empresa_id) return;
+    const tipeado = nuevoCentroCosto.trim();
+    if (!tipeado || !form.empresa_id) return;
+    const normTipeado = normalizarCentroCosto(tipeado);
+
+    // Si la empresa elegida YA tiene un centro de costo con ese nombre
+    // (ignorando tildes/mayusculas), no se crea otro -- se selecciona el que
+    // ya existe, para no repetir el mismo dentro de una misma empresa.
+    const yaExisteEnEstaEmpresa = centrosCosto.find(
+      (cc) => String(cc.empresa_id) === form.empresa_id && normalizarCentroCosto(cc.nombre) === normTipeado
+    );
+    if (yaExisteEnEstaEmpresa) {
+      setForm((f) => ({ ...f, centro_costo_id: String(yaExisteEnEstaEmpresa.id) }));
+      setNuevoCentroCosto("");
+      return;
+    }
+
+    // Si ya existe en OTRA empresa con ese nombre, se usa esa ortografia ya
+    // establecida (aunque la sugerencia en vivo ya deberia haberla puesto)
+    // para que quede escrito igual entre empresas.
+    const existenteOtraEmpresa = centrosCosto.find((cc) => normalizarCentroCosto(cc.nombre) === normTipeado);
+    const nombre = existenteOtraEmpresa?.nombre ?? tipeado;
+
     setCreandoCentroCosto(true);
     const { data, error } = await supabase
       .from("centros_costo")
@@ -844,7 +907,7 @@ export function Materiales() {
                     type="text"
                     placeholder="¿No está en la lista? Escribe el nombre y agrégalo"
                     value={nuevoCentroCosto}
-                    onChange={(e) => setNuevoCentroCosto(e.target.value)}
+                    onChange={manejarCambioNuevoCentroCosto}
                   />
                   <button
                     type="button"
