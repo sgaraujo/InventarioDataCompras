@@ -1136,6 +1136,13 @@ form.form-grid .categoria-pills {
   text-align: center;
 }
 
+.login-subtexto {
+  margin: -8px 0 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
 .login-msg--ok { color: var(--success); }
 .login-msg--aviso { color: var(--warning); }
 
@@ -1151,6 +1158,76 @@ form.form-grid .categoria-pills {
 }
 
 .login-links a:hover { text-decoration: underline; }
+
+.campo-password {
+  position: relative;
+}
+
+.campo-password input {
+  padding-right: 42px;
+}
+
+/* .login-card button {...} es una regla generica (clase+elemento) que le
+   gana por especificidad a .campo-password__toggle sola -- sin este
+   selector mas especifico, el boton del ojito queda estirado con el fondo
+   solido del boton de "Ingresar" en vez de su propio estilo. */
+.login-card .campo-password__toggle,
+.campo-password__toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-weight: 400;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.login-card .campo-password__toggle:hover,
+.campo-password__toggle:hover {
+  color: var(--teal);
+  background: var(--teal-light);
+}
+
+.campo-codigo {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+/* .login-card input {...} (clase+elemento) empataria en especificidad con
+   ".campo-codigo input" sola -- se agrega ".login-card" para ganar siempre,
+   sin depender del orden en la hoja de estilos. */
+.login-card .campo-codigo input {
+  width: 42px;
+  height: 52px;
+  padding: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.login-card .campo-codigo input:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--teal-light);
+  transform: translateY(-1px);
+}
 
 /* Modal */
 .modal-backdrop {

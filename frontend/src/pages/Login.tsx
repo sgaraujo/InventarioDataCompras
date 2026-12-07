@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ApiClientError } from "../api/client";
 import { tomarAvisoSesionExpirada } from "../lib/sesion";
+import { CampoPassword } from "../components/CampoPassword";
 
 export function Login() {
   const { usuario, cargando, login } = useAuth();
@@ -59,8 +60,7 @@ export function Login() {
           </div>
           <div className="campo">
             <label htmlFor="password">Contraseña</label>
-            <input
-              type="password"
+            <CampoPassword
               id="password"
               required
               autoComplete="current-password"
@@ -73,6 +73,9 @@ export function Login() {
           </button>
         </form>
         <div id="login-error">{error}</div>
+        <div className="login-links">
+          <Link to="/recuperar-password">¿Olvidaste tu contraseña?</Link>
+        </div>
       </div>
       <div className="credito-app">by Equipo Transformación Digital - Inteegra</div>
     </div>
